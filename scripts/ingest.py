@@ -10,9 +10,6 @@ from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlparse
 from google.auth import default
 
-# Get default credentials
-credentials, project = default()
-
 # --- Configuration ---
 # You can change this URL to any documentation website
 DOCS_URL = "https://docs.crewai.com/"
@@ -20,6 +17,12 @@ COLLECTION_NAME = "crewai_docs"
 # This should match the GCP project you have configured with `gcloud auth application-default login`
 GCP_PROJECT_ID = "wf-gcp-us-legal-tech-dev"
 MODEL_NAME = "text-embedding-005"
+
+# Set environment variables for Google Cloud
+os.environ["GOOGLE_CLOUD_PROJECT"] = GCP_PROJECT_ID
+
+# Get default credentials (after setting environment variables)
+credentials, project = default()
 
 
 def scrape_website(url):

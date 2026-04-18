@@ -15,7 +15,9 @@ from google.auth import default
 DOCS_URL = "https://docs.crewai.com/"
 COLLECTION_NAME = "crewai_docs"
 # This should match the GCP project you have configured with `gcloud auth application-default login`
-GCP_PROJECT_ID = "wf-gcp-us-legal-tech-dev"
+GCP_PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT")
+if not GCP_PROJECT_ID:
+    raise ValueError("GOOGLE_CLOUD_PROJECT environment variable must be set. Run: export GOOGLE_CLOUD_PROJECT=your-gcp-project-id")
 MODEL_NAME = "text-embedding-005"
 
 # Set environment variables for Google Cloud

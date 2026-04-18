@@ -9,8 +9,12 @@ from crewai import Agent, Task, Crew, Process
 from crewai_tools import BaseTool
 
 # Set environment variables FIRST, before importing Google Cloud libraries
-os.environ["GOOGLE_CLOUD_PROJECT"] = "wf-gcp-us-legal-tech-dev"
-os.environ["GOOGLE_CLOUD_REGION"] = "us-central1"
+# GCP_PROJECT_ID should be set in environment variables (e.g., export GOOGLE_CLOUD_PROJECT=your-project-id)
+if "GOOGLE_CLOUD_PROJECT" not in os.environ:
+    raise ValueError("GOOGLE_CLOUD_PROJECT environment variable must be set. Run: export GOOGLE_CLOUD_PROJECT=your-gcp-project-id")
+
+if "GOOGLE_CLOUD_REGION" not in os.environ:
+    os.environ["GOOGLE_CLOUD_REGION"] = "us-central1"
 
 # LLM and Embedding Model Imports
 from langchain_google_vertexai import ChatVertexAI
@@ -25,7 +29,7 @@ credentials, project = default()
 
 # --- Configuration ---
 # This should match the GCP project you have configured with `gcloud auth application-default login`
-GCP_PROJECT_ID = "wf-gcp-us-legal-tech-dev" # <-- IMPORTANT: REPLACE WITH YOUR GCP PROJECT ID
+GCP_PROJECT_ID = os.environ["GOOGLE_CLOUD_PROJECT"]
 LLM_MODEL_NAME = "gemini-2.5-pro"
 EMBEDDING_MODEL_NAME = "text-embedding-005"
 COLLECTION_NAME = "crewai_docs"
@@ -143,12 +147,14 @@ def ask_question(request: QueryRequest):
     router_task = Task(
         description=f"Analyze and reformulate this user query: '{request.question}'",
         expected_output="A single, optimized search query string.",
+        verbose=True,
         agent=query_router
     )
 
     retrieval_task = Task(
         description="Using the reformulated query, search the documentation for relevant information.",
         expected_output="A list of relevant document chunks.",
+        verbose=True,
         agent=retrieval_agent,
         context=[router_task]
     )
@@ -156,6 +162,7 @@ def ask_question(request: QueryRequest):
     generation_task = Task(
         description=f"Synthesize the retrieved information to answer this original user query: '{request.question}'",
         expected_output="A comprehensive and clear answer.",
+        verbose=True,
         agent=generation_agent,
         context=[retrieval_task]
     )
@@ -165,6 +172,7 @@ def ask_question(request: QueryRequest):
         description=f"Oversee the process of answering the query: '{request.question}'. "
                     "Delegate the work to your team and compile their findings into a final, polished answer.",
         expected_output="The final, user-facing answer.",
+        verbose=True,
         agent=editor_agent
     )
 
@@ -174,7 +182,8 @@ def ask_question(request: QueryRequest):
         tasks=[router_task, retrieval_task, generation_task, editor_task],
         process=Process.hierarchical,
         manager_llm=llm,
-        manager_agent=editor_agent
+        manager_agent=editor_agent,
+        verbose=True
     )
 
     # Kick off the work!
